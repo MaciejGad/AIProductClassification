@@ -1,0 +1,68 @@
+[
+  {
+    "name": "Włóczka Drops Saga 04 grey whisper / szary marmur",
+    "description": "Jasny szary, włóczka nie jest jednolita, to miks ciemniejszych i jaśniejszych odcieni.",
+    "expected": "szary",
+    "image": "saga.png"
+  },
+  {
+    "name": "Denim",
+    "description": "Melanż błękitu i granatu",
+    "expected": "niebieski",
+    "image": "denim.png"
+  },
+  {
+    "name": "Karnawał",
+    "description": "Melanż intensywnej czerwieni, żółci i zieleni w równych proporcjach",
+    "expected": "wielokolorowy",
+    "image": "rainbow.png"
+  },
+  {
+    "name": "Turkus",
+    "description": "Turkus morski z przewagą błękitu",
+    "expected": "niebieski",
+    "image": "turquoise.png"
+  },
+  {
+    "name": "Ecru",
+    "description": "Ciepłe ecru",
+    "expected": "beżowy",
+    "image": "ecru.png"
+  },
+  {
+    "name": "Olive",
+    "description": "Oliwkowy",
+    "expected": "zielony",
+    "image": "olive.png"
+  },
+  {
+    "name": "Bordeaux",
+    "description": "Głęboki bordowy",
+    "expected": "czerwony",
+    "image": "wine.png"
+  },
+  {
+    "name": "Jesień",
+    "description": "Musztardowy",
+    "expected": "żółty",
+    "image": "mustard.png"
+  },
+  {
+    "name": "Metallic 21",
+    "description": "Metaliczna złota nić",
+    "expected": "złoty",
+    "image": "gold.png"
+  },
+  {
+    "name": "Metallic 22",
+    "description": "Metaliczna srebrna nić",
+    "expected": "srebrny",
+    "image": "silver.png"
+  },
+  {
+    "name": "Poranna mgła",
+    "description": "Kolekcja marzeń, odcień 17",
+    "expected": "różowy",
+    "image": "dawn.png"
+  }
+]

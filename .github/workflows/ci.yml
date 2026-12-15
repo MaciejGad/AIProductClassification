@@ -1,0 +1,24 @@
+name: Swift 6
+on: [push, pull_request]
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      matrix:
+        os: [macos-15, ubuntu-24.04]
+    runs-on: ${{ matrix.os }}
+    env:
+      RUN_OPENROUTER_TESTS: "0"
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check Swift version
+        run: |
+          swift --version
+          swift --version | grep -E 'Swift version 6\.'
+      - run: swift build -Xswiftc -strict-concurrency=complete
+      - run: swift test --skip liveOpenRouterEvaluation
+      - name: Build for iOS
+        if: runner.os == 'macOS'
+        run: xcodebuild -scheme AIProductClassification -destination 'generic/platform=iOS' -derivedDataPath .build/ios CODE_SIGNING_ALLOWED=NO build

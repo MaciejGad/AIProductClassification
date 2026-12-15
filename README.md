@@ -1,0 +1,122 @@
+# AIProductClassification
+
+Pakiet Swift klasyfikuje kolor włóczki do jednej z 17 polskich kategorii na podstawie nazwy, opisu i obrazu. Każdy produkt trafia do osobnego zapytania multimodalnego w OpenRouter. Pakiet nie wymaga innych bibliotek, aplikacji, interfejsu graficznego ani lokalnego modelu.
+
+Wymaga Swift 6, SwiftPM, Foundation i na Linuksie FoundationNetworking. Docelowe platformy to macOS 13+, iOS 16+ i Linux. Tryb języka Swift 6 włącza ścisłe sprawdzanie współbieżności.
+
+## Instalacja
+
+W manifeście aplikacji umieść zależność do sąsiedniego katalogu i dodaj produkt do swojego targetu.
+
+```swift
+dependencies: [
+    .package(path: "../AIProductClassification")
+],
+targets: [
+    .target(name: "MyApp", dependencies: [
+        .product(name: "AIProductClassification", package: "AIProductClassification")
+    ])
+]
+```
+
+W Xcode wybierz **File → Add Package Dependencies → Add Local** i wskaż katalog z Package.swift. Po opublikowaniu repozytorium i utworzeniu tagu można zastąpić zależność lokalną przez `.package(url: adresRepozytorium, from: "1.0.0")`.
+
+## Pierwsze zapytanie
+
+Zaloguj się do [OpenRouter](https://openrouter.ai/settings/keys), utwórz klucz API, ustaw limit wydatków i skopiuj klucz do bezpiecznego magazynu aplikacji. Sprawdź saldo przed pierwszym zapytaniem. Wywołania mogą być płatne.
+
+```swift
+import Foundation
+import AIProductClassification
+
+func classifySaga(apiKey: String, imageURL: URL) async throws {
+    let provider = OpenRouterProvider(configuration: .init(apiKey: apiKey))
+    let classifier = YarnColorClassifier(provider: provider)
+    let result = try await classifier.classify(.init(
+        name: "Drops Saga 04 grey whisper",
+        description: "<p>Jasny szary melanż</p>",
+        image: .url(imageURL)
+    ))
+    print(result.color.rawValue) // oczekiwane „szary”
+    print(result.provider, result.model, result.promptVersion, result.duration)
+    if let usage = result.usage {
+        print(usage.inputTokens, usage.outputTokens, usage.totalTokens)
+    }
+    if let cost = result.costUSD { print(cost, "USD") }
+}
+```
+
+Publiczny URL HTTP(S) jest przekazywany bez pobierania obrazu przez bibliotekę. Upewnij się, że serwer dostawcy ma do niego dostęp. Dla danych w pamięci użyj `.data(bytes, mimeType: "image/jpeg")`. Pakiet sprawdza deklarowany MIME (JPEG, PNG, WebP lub GIF), niepustą zawartość i liczbę bajtów przed kodowaniem Base64. Nie dekoduje pikseli ani nie sprawdza rozmiaru zdalnego pliku. Dostawca może mieć dodatkowe ograniczenia.
+
+## Klasyfikacja partii
+
+```swift
+func batch(apiKey: String, url: URL, bytes: Data) async {
+    let provider = OpenRouterProvider(configuration: .init(
+        apiKey: apiKey, maxConcurrentRequests: 2
+    ))
+    let classifier = YarnColorClassifier(provider: provider)
+    let products: [YarnClassificationInput] = [
+        .init(name: "Saga", description: "Szary marmur", image: .url(url)),
+        .init(name: "Ecru", description: "Kremowa", image: .data(bytes, mimeType: "image/png"))
+    ]
+    let outcomes = await classifier.classify(products)
+    for (product, outcome) in zip(products, outcomes) {
+        switch outcome {
+        case .success(let result): print(product.name, result.color.rawValue)
+        case .failure(is CancellationError): print(product.name, "anulowano")
+        case .failure(ClassificationError.rateLimited): print(product.name, "limit zapytań")
+        case .failure(let error): print(product.name, error)
+        }
+    }
+}
+```
+
+Indeks wyniku odpowiada indeksowi produktu, również dla takich samych nazw. Anuluj zadanie nadrzędne przez `task.cancel()`. Otrzymasz zebrane wyniki i błędy anulowania dla niedokończonych pozycji. Pojedyncze wywołanie zgłasza `CancellationError`.
+
+## Konfiguracja OpenRouter
+
+Parametry przekazuje się w `OpenRouterConfiguration`. Walidacja następuje przy wywołaniu dostawcy.
+
+| Parametr | Domyślnie | Znaczenie |
+|---|---|---|
+| apiKey | wymagany | klucz Bearer |
+| model | qwen/qwen3-vl-30b-a3b-instruct | identyfikator OpenRouter |
+| endpoint | https://openrouter.ai/api/v1/chat/completions | zaufany endpoint HTTPS |
+| timeout | 30 | sekundy dla URLRequest, osobno dla każdej próby |
+| maxOutputTokens | 64 | limit odpowiedzi |
+| temperature | 0 | podaj nil, aby pominąć parametr |
+| maxRetries | 3 | ponowienia po pierwszej próbie, 0 wyłącza |
+| maxConcurrentRequests | 5 | wspólny limit instancji dostawcy i jej kopii |
+| maxImageBytes | 10 MiB | limit surowych danych binarnych |
+
+Aby zmienić model, użyj `OpenRouterProvider(configuration: .init(apiKey: apiKey, model: modelID, temperature: nil))`. Sprawdź w [katalogu tras Qwen](https://openrouter.ai/api/v1/models/qwen/qwen3-vl-30b-a3b-instruct/endpoints) lub analogicznym adresie nowego modelu obsługę tekstu, [obrazów](https://openrouter.ai/docs/guides/overview/multimodal/overview), `response_format` i `structured_outputs`. Pakiet wysyła [ścisły JSON Schema](https://openrouter.ai/docs/guides/features/structured-outputs) i [require_parameters](https://openrouter.ai/docs/guides/routing/provider-selection). Jeśli zabraknie zgodnej trasy, zapytanie może zakończyć się błędem.
+
+## Błędy i koszty
+
+Przechwytuj `ClassificationError` w bloku do/catch. Błędy konfiguracji, klucza, salda i obrazu wymagają poprawy danych lub konta. Dla innych statusów dostępne są `rateLimited`, `timeout` i `providerError(status:)`. Problemy transportowe zwracają `networkError` lub `timeout`. Nieprawidłowy wynik daje `invalidResponse`, `incompleteResponse` albo `unsupportedCategory`. Kategoria „inny” jest pełnoprawną decyzją modelu.
+
+Biblioteka ponawia HTTP 429, 500, 502, 503 oraz błędy DNS i ustanowienia połączenia. Czas rośnie wykładniczo z losowym rozrzutem, z uwzględnieniem Retry-After (sekundy lub data HTTP). Przy żądaniu odczekania ponad doby zwraca błąd bez ponowienia. Timeout i zerwane połączenie nie są ponawiane automatycznie. Ponowienie POST może spowodować dodatkowe opłaty. Anulowanie nie gwarantuje zatrzymania rozliczenia na serwerze.
+
+`costUSD` odzwierciedla [usage.cost](https://openrouter.ai/docs/guides/guides/usage-accounting) końcowej odpowiedzi w kredytach OpenRouter odpowiadających USD. Nie obejmuje nieznanych kosztów poprzednich prób. Brak ceny daje nil, jawne zero pozostaje zerem. Niepełny zestaw liczników daje nil w `usage`. Sumując koszty, raportuj też liczbę brakujących wartości.
+
+## Testy i porównanie modeli
+
+```sh
+swift build
+swift test --skip liveOpenRouterEvaluation
+```
+
+Zwykłe `swift test` domyślnie pomija płatną ocenę. Aby świadomie ją uruchomić, przekaż `OPENROUTER_API_KEY` przez menedżer sekretów do środowiska procesu. Opcjonalnie ustaw `OPENROUTER_MODEL`, a następnie wykonaj wyłącznie dla planowanego pomiaru
+
+```sh
+RUN_OPENROUTER_TESTS=1 swift test --filter liveOpenRouterEvaluation
+```
+
+Test wysyła kolejno do 11 płatnych zapytań bez ponowień, kończy serię po błędzie technicznym i wypisuje prognozy, trafność wśród odpowiedzi, średni czas, tokeny oraz przy kompletnych danych koszt łączny i średni. Porównuj pełne serie na tych samych danych. [Zestaw testowy](Tests/AIProductClassificationTests/Fixtures/cases.json) zawiera syntetyczne próbki PNG. Przed oceną jakości dla sklepu zastąp próbki własnymi zdjęciami PNG i zweryfikuj etykiety, zwłaszcza dla turkusu. Testy offline sprawdzają działanie kodu, nie mierzą trafności modelu.
+
+## Bezpieczeństwo
+
+Nie umieszczaj współdzielonego klucza w aplikacji dystrybuowanej użytkownikom. Korzystaj z własnego serwera lub klucza dostarczonego przez użytkownika. Nie loguj żądań, nagłówków ani podpisanych URL. Klucz dostaje wskazany endpoint i wstrzyknięty klient HTTP, więc korzystaj tylko z zaufanych implementacji. Nazwa, znormalizowany opis i obraz lub jego URL trafiają do zewnętrznych usług. Przesyłaj tylko dane, które wolno udostępnić. Pakiet nie utrwala kluczy ani wyników.
+
+Więcej w [opisie architektury](architecture.md).
