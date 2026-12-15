@@ -1,6 +1,8 @@
 # Architektura
 
-Pakiet udostępnia jeden moduł. Zależności biegną od klasyfikatora do protokołu AIProvider i od implementacji OpenRouterProvider do protokołu HTTPClient. Aplikacja tworzy te obiekty i odpowiada za cykl życia sekretów oraz ewentualne przechowywanie wyników.
+Pakiet udostępnia bibliotekę AIProductClassification i osobny program YarnColorCLI. Zależności biegną od klasyfikatora do protokołu AIProvider i od implementacji OpenRouterProvider do protokołu HTTPClient. Aplikacja tworzy te obiekty i odpowiada za cykl życia sekretów oraz ewentualne przechowywanie wyników.
+
+YarnColorCLI korzysta z publicznego API biblioteki. Program odczytuje klucz ze środowiska, rozpoznaje format pliku na podstawie sygnatury i przekazuje dane lub publiczny URL do klasyfikatora. Ustawia maxRetries na 0, aby użytkownik sam decydował o ponowieniu płatnego wywołania. Biblioteka zachowuje własne wartości domyślne.
 
 ## Przepływ danych
 

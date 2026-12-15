@@ -100,6 +100,21 @@ Biblioteka ponawia HTTP 429, 500, 502, 503 oraz błędy DNS i ustanowienia poł�
 
 `costUSD` odzwierciedla [usage.cost](https://openrouter.ai/docs/guides/guides/usage-accounting) końcowej odpowiedzi w kredytach OpenRouter odpowiadających USD. Nie obejmuje nieznanych kosztów poprzednich prób. Brak ceny daje nil, jawne zero pozostaje zerem. Niepełny zestaw liczników daje nil w `usage`. Sumując koszty, raportuj też liczbę brakujących wartości.
 
+## Pojedyncze zdjęcie w terminalu
+
+Na macOS i Linuksie możesz uruchomić `YarnColorCLI` z katalogu pakietu. Ustaw `OPENROUTER_API_KEY` w środowisku zgodnie z [instrukcją](testy_integracyjne.md). Każde uruchomienie klasyfikacji wysyła jedno potencjalnie płatne zapytanie do OpenRouter bez automatycznych ponowień.
+
+```sh
+swift run YarnColorCLI \
+  --name "Drops Saga 04 grey whisper" \
+  --description "Jasny szary melanż" \
+  --image ~/Desktop/wloczka.jpg
+```
+
+Wszystkie trzy argumenty są wymagane. Wartość `--image` może być ścieżką do pliku JPEG, PNG, GIF lub WebP do 10 MiB albo publicznym URL HTTP(S). Dla ścieżki ze spacjami użyj np. `--image "$HOME/Desktop/moja włóczka.jpg"`. Flaga `--model ID` ma pierwszeństwo przed zmienną `OPENROUTER_MODEL` i domyślnym modelem biblioteki.
+
+Program wypisuje kolor, koszt w USD, czas klasyfikacji, liczbę tokenów wejściowych, wyjściowych i łączną oraz identyfikator modelu. Jeśli serwis pominie koszt lub liczniki, zobaczysz „brak danych”. Błąd trafia na standardowe wyjście błędów i kończy program z kodem 1. Pomoc `swift run YarnColorCLI --help` działa bez klucza i bez połączenia z OpenRouter.
+
 ## Testy i porównanie modeli
 
 ```sh
@@ -113,7 +128,9 @@ Zwykłe `swift test` domyślnie pomija płatną ocenę. Aby świadomie ją uruch
 RUN_OPENROUTER_TESTS=1 swift test --filter liveOpenRouterEvaluation
 ```
 
-Test wysyła kolejno do 11 płatnych zapytań bez ponowień, kończy serię po błędzie technicznym i wypisuje prognozy, trafność wśród odpowiedzi, średni czas, tokeny oraz przy kompletnych danych koszt łączny i średni. Porównuj pełne serie na tych samych danych. [Zestaw testowy](Tests/AIProductClassificationTests/Fixtures/cases.json) zawiera syntetyczne próbki PNG. Przed oceną jakości dla sklepu zastąp próbki własnymi zdjęciami PNG i zweryfikuj etykiety, zwłaszcza dla turkusu. Testy offline sprawdzają działanie kodu, nie mierzą trafności modelu.
+Domyślnie test wysyła kolejno do 11 płatnych zapytań bez ponowień. Po błędzie technicznym zatrzymuje serię i podaje plik do [wznowienia testu](testy_integracyjne.md#wznowienie-po-błędzie-429). Ustaw `OPENROUTER_START_AT=wine.png`, aby zacząć od tego pliku, lub `OPENROUTER_DELAY_SECONDS=10`, aby wprowadzić przerwy między produktami. Opcjonalne `OPENROUTER_MAX_RETRIES` (0–3) może zwiększyć koszt.
+
+Raport obejmuje bieżące uruchomienie i podaje trafność wśród otrzymanych odpowiedzi, średni czas, tokeny oraz sumę i średnią dostępnych kosztów. Porównuj pełne serie na tych samych danych. [Zestaw testowy](Tests/AIProductClassificationTests/Fixtures/cases.json) zawiera syntetyczne próbki PNG. Przed oceną jakości dla sklepu zastąp próbki własnymi zdjęciami PNG i zweryfikuj etykiety, zwłaszcza dla turkusu. Testy offline sprawdzają działanie kodu, nie mierzą trafności modelu.
 
 ## Bezpieczeństwo
 
