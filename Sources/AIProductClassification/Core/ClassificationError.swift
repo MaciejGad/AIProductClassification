@@ -6,6 +6,7 @@ public enum ClassificationError: Error, Equatable, Sendable {
   case timeout
   case networkError
   case invalidImage
+  case emptyDescription
   case providerError(status: Int)
   case invalidResponse
   case unsupportedCategory

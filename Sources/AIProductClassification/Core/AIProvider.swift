@@ -17,12 +17,13 @@ public enum ProductImage: Sendable {
 public struct AIRequest: Sendable {
   public let systemPrompt: String
   public let text: String
-  public let image: ProductImage
+  /// Nil for text-only classification.
+  public let image: ProductImage?
   public let schemaName: String
   public let schema: Data
 
   public init(
-    systemPrompt: String, text: String, image: ProductImage, schemaName: String, schema: Data
+    systemPrompt: String, text: String, image: ProductImage?, schemaName: String, schema: Data
   ) {
     self.systemPrompt = systemPrompt
     self.text = text
