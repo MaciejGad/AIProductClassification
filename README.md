@@ -74,6 +74,22 @@ func batch(apiKey: String, url: URL, bytes: Data) async {
 
 Indeks wyniku odpowiada indeksowi produktu, również dla takich samych nazw. Anuluj zadanie nadrzędne przez `task.cancel()`. Otrzymasz zebrane wyniki i błędy anulowania dla niedokończonych pozycji. Pojedyncze wywołanie zgłasza `CancellationError`.
 
+## Skład i długość włóczki
+
+`YarnDetailsClassifier` odczytuje z opisu kategorię składu i długość nitki w motku. To osobne zapytanie tekstowe, bez nazwy i zdjęcia.
+
+```swift
+func readDetails(apiKey: String, description: String) async throws {
+    let provider = OpenRouterProvider(configuration: .init(apiKey: apiKey))
+    let result = try await YarnDetailsClassifier(provider: provider)
+        .classify(description: description)
+    print(result.composition?.rawValue ?? "brak składu w opisie") // np. „wełna i mieszanki”
+    if let meters = result.lengthMeters { print(meters, "m") }     // np. 205
+}
+```
+
+Do modelu trafia tylko końcowy fragment znormalizowanego opisu, najwyżej 1000 znaków, bo tam sklep podaje parametry. Kategorię wyznacza włókno o największym udziale, więc 75% moheru i 25% jedwabiu daje „moher”. `YarnComposition` zawiera 12 kategorii. „inny” oznacza podany skład spoza listy (np. lyocell), a nil brak informacji w opisie. Pusty opis zgłasza `emptyDescription` bez wysyłania zapytania.
+
 ## Konfiguracja OpenRouter
 
 Parametry przekazuje się w `OpenRouterConfiguration`. Walidacja następuje przy wywołaniu dostawcy.
@@ -131,6 +147,12 @@ RUN_OPENROUTER_TESTS=1 swift test --filter liveOpenRouterEvaluation
 Domyślnie test wysyła kolejno do 11 płatnych zapytań bez ponowień. Po błędzie technicznym zatrzymuje serię i podaje plik do [wznowienia testu](testy_integracyjne.md#wznowienie-po-błędzie-429). Ustaw `OPENROUTER_START_AT=wine.png`, aby zacząć od tego pliku, lub `OPENROUTER_DELAY_SECONDS=10`, aby wprowadzić przerwy między produktami. Opcjonalne `OPENROUTER_MAX_RETRIES` (0–3) może zwiększyć koszt.
 
 Raport obejmuje bieżące uruchomienie i podaje trafność wśród otrzymanych odpowiedzi, średni czas, tokeny oraz sumę i średnią dostępnych kosztów. Porównuj pełne serie na tych samych danych. [Zestaw testowy](Tests/AIProductClassificationTests/Fixtures/cases.json) zawiera syntetyczne próbki PNG. Przed oceną jakości dla sklepu zastąp próbki własnymi zdjęciami PNG i zweryfikuj etykiety, zwłaszcza dla turkusu. Testy offline sprawdzają działanie kodu, nie mierzą trafności modelu.
+
+Skład i długość mają osobną ocenę na [5 przykładach opisów](Tests/AIProductClassificationTests/Fixtures/details.json). Test wysyła do 5 płatnych zapytań tekstowych bez ponowień i respektuje `OPENROUTER_MODEL`.
+
+```sh
+RUN_OPENROUTER_DETAILS_TESTS=1 swift test --filter liveOpenRouterEvaluationDetails
+```
 
 ## Bezpieczeństwo
 

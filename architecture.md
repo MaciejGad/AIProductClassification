@@ -12,6 +12,10 @@ YarnColorCLI korzysta z publicznego API biblioteki. Program odczytuje klucz ze �
 4. URLSessionHTTPClient używa sesji efemerycznej i odrzuca przekierowania. Zwraca status, treść i Retry-After. Decyzję o ponowieniu POST podejmuje dostawca. RetryPolicy przyjmuje funkcję oczekiwania, co pozwala testować rozkład opóźnień bez czekania. Domyślne okna wynoszą 0,5–1 s, 1–2 s, 2–4 s, a dla dalszych prób rosną do 16–32 s. Wskazanie serwera jest dolną granicą.
 5. Dostawca wymaga jednej zakończonej odpowiedzi stop. Zwraca nazwę usługi, identyfikator z odpowiedzi (w razie braku skonfigurowany model), opcjonalne liczniki i koszt Decimal. Nie przekazuje treści błędów serwera ani surowych błędów transportu. Klasyfikator sprawdza pojedyncze pole color i dokładną wartość enum. Czas wyniku obejmuje przygotowanie danych, oczekiwanie, ponowienia i walidację.
 
+## Skład i długość
+
+YarnDetailsClassifier korzysta z tego samego protokołu AIProvider, ale wysyła AIRequest bez obrazu. YarnDetailsPrompt ma własną wersję, schemat i listę kategorii z YarnComposition.allCases. Po normalizacji wycina końcowy fragment opisu (do 1000 znaków, od granicy słowa). Oba pola odpowiedzi są wymagane, a null oznacza brak informacji w opisie. Klasyfikator odrzuca brakujące, dodatkowe i powtórzone pola, kategorie spoza listy oraz długość mniejszą od 1.
+
 ## Równoległość i anulowanie
 
 Partia tworzy najwyżej maxConcurrentRequests aktywnych zadań w grupie. Kolejne miejsce jest obsadzane po zakończeniu wcześniejszego zadania. Tylko zadanie nadrzędne zapisuje wynik pod pierwotnym indeksem. Anulowanie zatrzymuje dodawanie zadań. Każdy niewykonany element zachowuje CancellationError.

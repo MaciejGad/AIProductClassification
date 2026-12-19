@@ -10,10 +10,10 @@ extension OpenRouterConfiguration {
     else {
       throw ClassificationError.invalidConfiguration
     }
-    let parts: [[String: Any]] = [
-      ["type": "text", "text": input.text],
-      ["type": "image_url", "image_url": ["url": try imageString(input.image)]],
-    ]
+    var parts: [[String: Any]] = [["type": "text", "text": input.text]]
+    if let image = input.image {
+      parts.append(["type": "image_url", "image_url": ["url": try imageString(image)]])
+    }
     let messages: [[String: Any]] = [
       ["role": "system", "content": input.systemPrompt],
       ["role": "user", "content": parts],
